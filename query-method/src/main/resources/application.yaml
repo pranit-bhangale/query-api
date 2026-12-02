@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: query-method
+app:
+  data:
+    size: 80
+  query:
+    max-body-size: 64KB
+    slow-threshold: 2s
+
+logging:
+  level:
+    dev.pranit.query: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

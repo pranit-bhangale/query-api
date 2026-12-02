@@ -1,0 +1,8 @@
+app:
+  data:
+    size: 100000
+
+logging:
+  level:
+    root: WARN
+    dev.pranit.query: WARN

@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <title>Product Search Tester · GET vs POST vs QUERY</title>
+    <style>
+        :root {
+            --bg: #f6f7f9;
+            --surface: #ffffff;
+            --text: #1b1f24;
+            --muted: #5d6672;
+            --border: #dde1e7;
+            --accent: #2457d6;
+            --accent-text: #ffffff;
+            --code-bg: #f0f2f5;
+            --ok: #17803d;
+            --ok-bg: #e3f4e9;
+            --warn: #a15c00;
+            --warn-bg: #fdf0d9;
+            --err: #b42318;
+            --err-bg: #fde8e6;
+            --radius: 10px;
+            color-scheme: light dark;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #14171c;
+                --surface: #1c2027;
+                --text: #e6e9ee;
+                --muted: #9aa4b2;
+                --border: #2d333d;
+                --accent: #6c93ff;
+                --accent-text: #0e1320;
+                --code-bg: #242932;
+                --ok: #5ed38a;
+                --ok-bg: #16301f;
+                --warn: #f0b24a;
+                --warn-bg: #352a12;
+                --err: #ff8b80;
+                --err-bg: #3a1b19;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+
+        header {
+            padding: 28px 24px 8px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header h1 {
+            margin: 0 0 4px;
+            font-size: 22px;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px 24px 48px;
+            display: grid;
+            gap: 18px;
+        }
+
+        .cols {
+            display: grid;
+            gap: 18px;
+            grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .cols {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+        }
+
+        .card h2 {
+            margin: 0 0 12px;
+            font-size: 16px;
+        }
+
+        .card h3 {
+            margin: 16px 0 8px;
+            font-size: 14px;
+            color: var(--muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        input[type=text], input[type=number], select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            font: inherit;
+        }
+
+        input:focus, select:focus, button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .row {
+            display: grid;
+            gap: 10px;
+            grid-template-columns: 1fr 1fr;
+            margin-bottom: 10px;
+        }
+
+        .field {
+            margin-bottom: 10px;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tags label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            padding: 4px 10px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            cursor: pointer;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .tags input {
+            margin: 0;
+        }
+
+        .seg {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .seg input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .seg label {
+            margin: 0;
+            text-align: center;
+            padding: 8px 0;
+            cursor: pointer;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 14px;
+            border-right: 1px solid var(--border);
+        }
+
+        .seg label:last-of-type {
+            border-right: 0;
+        }
+
+        .seg input:checked + label {
+            background: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .seg input:focus-visible + label {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+        }
+
+        button {
+            font: inherit;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+        }
+
+        button:hover {
+            border-color: var(--accent);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: var(--accent-text);
+            border-color: var(--accent);
+        }
+
+        button:disabled {
+            opacity: .55;
+            cursor: wait;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .presets button {
+            font-weight: 500;
+            font-size: 13px;
+            padding: 4px 10px;
+        }
+
+        pre, code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+        }
+
+        pre {
+            background: var(--code-bg);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0 0;
+            overflow: auto;
+            max-height: 280px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 7px 10px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        td.num, th.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12.5px;
+        }
+
+        .b-ok {
+            background: var(--ok-bg);
+            color: var(--ok);
+        }
+
+        .b-warn {
+            background: var(--warn-bg);
+            color: var(--warn);
+        }
+
+        .b-err {
+            background: var(--err-bg);
+            color: var(--err);
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+            margin-bottom: 10px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .pill {
+            display: inline-block;
+            background: var(--code-bg);
+            border-radius: 6px;
+            padding: 1px 7px;
+            margin-right: 4px;
+            font-size: 12px;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .pager {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .empty {
+            color: var(--muted);
+            padding: 22px 0;
+            text-align: center;
+        }
+
+        .note {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 8px 0 0;
+        }
+
+        details summary {
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .yes {
+            color: var(--ok);
+            font-weight: 600;
+        }
+
+        .no {
+            color: var(--err);
+            font-weight: 600;
+        }
+
+        .mid {
+            color: var(--warn);
+            font-weight: 600;
+        }
+
+        .why td, .why th {
+            white-space: normal;
+            vertical-align: top;
+        }
+
+        ul.tight {
+            margin: 6px 0 0;
+            padding-left: 20px;
+        }
+
+        ul.tight li {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Product Search Tester</h1>
+    <p>One endpoint, three HTTP methods. Same filter fields, same service, same data, so the methods can be compared
+        like for like.</p>
+</header>
+
+<main>
+    <div class="cols">
+
+        <!-- REQUEST BUILDER -->
+        <section aria-labelledby="req-h" class="card">
+            <h2 id="req-h">Request</h2>
+
+            <div class="field">
+                <label for="base">Server base URL</label>
+                <input id="base" spellcheck="false" type="text">
+            </div>
+
+            <div class="field">
+                <label id="method-l">HTTP method</label>
+                <div aria-labelledby="method-l" class="seg" role="radiogroup">
+                    <input id="m-get" name="method" type="radio" value="GET"><label for="m-get">GET</label>
+                    <input id="m-post" name="method" type="radio" value="POST"><label for="m-post">POST</label>
+                    <input checked id="m-query" name="method" type="radio" value="QUERY"><label
+                        for="m-query">QUERY</label>
+                </div>
+                <p class="note" id="method-note"></p>
+            </div>
+
+            <h3>Presets</h3>
+            <div class="presets" id="presets"></div>
+
+            <h3>Filter</h3>
+            <div class="row">
+                <div>
+                    <label for="category">Category</label>
+                    <select id="category">
+                        <option value="">Any</option>
+                        <option>books</option>
+                        <option>electronics</option>
+                        <option>toys</option>
+                        <option>clothing</option>
+                        <option>sports</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="inStock">In stock</label>
+                    <select id="inStock">
+                        <option value="">Any</option>
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="keyword">Keyword (name contains)</label>
+                <input id="keyword" maxlength="64" placeholder="e.g. item 7" type="text">
+            </div>
+            <div class="row">
+                <div><label for="minPrice">Min price</label><input id="minPrice" min="0" step="any" type="number"></div>
+                <div><label for="maxPrice">Max price</label><input id="maxPrice" min="0" step="any" type="number"></div>
+            </div>
+            <div class="field">
+                <label>Tags (matches any)</label>
+                <div class="tags" id="tags"></div>
+            </div>
+            <div class="row">
+                <div><label for="page">Page</label><input id="page" step="1" type="number" value="0"></div>
+                <div><label for="size">Size (max 50)</label><input id="size" step="1" type="number" value="10"></div>
+            </div>
+
+            <div class="actions">
+                <button class="primary" id="send">Send request</button>
+                <button id="reset">Reset</button>
+            </div>
+
+            <details open>
+                <summary>Request preview</summary>
+                <pre id="preview"></pre>
+            </details>
+            <details>
+                <summary>curl equivalent</summary>
+                <pre id="curl"></pre>
+                <div class="actions">
+                    <button id="copy-curl">Copy curl</button>
+                </div>
+            </details>
+        </section>
+
+        <!-- RESPONSE -->
+        <section aria-labelledby="res-h" aria-live="polite" class="card">
+            <h2 id="res-h">Response</h2>
+            <div id="response">
+                <div class="empty">Send a request to see results here.</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- COMPARE -->
+    <section class="card">
+        <h2>Compare GET, POST and QUERY</h2>
+        <p class="muted" style="margin-top:0">Sends the current filter once with each method and checks that the
+            response bodies are identical.</p>
+        <div class="actions" style="margin-top:0">
+            <button class="primary" id="compare">Compare all three</button>
+        </div>
+        <div class="scroll" id="compare-out"></div>
+    </section>
+
+    <!-- BENCHMARK -->
+    <section class="card">
+        <h2>Timing benchmark</h2>
+        <p class="muted" style="margin-top:0">
+            Sends the current filter repeatedly, one request at a time, rotating GET, POST, QUERY so each sees similar
+            conditions.
+            Times are measured in the browser, so they include network and rendering overhead. Treat them as indicative
+            only.
+        </p>
+        <div class="row" style="max-width:380px">
+            <div><label for="benchN">Requests per method</label><input id="benchN" max="500" min="1" type="number"
+                                                                       value="50"></div>
+            <div style="align-self:end">
+                <button class="primary" id="bench">Run benchmark</button>
+            </div>
+        </div>
+        <div class="scroll" id="bench-out"></div>
+    </section>
+
+    <!-- EDGE CASES -->
+    <section class="card">
+        <h2>Validation and guard checks</h2>
+        <p class="muted" style="margin-top:0">Each case sends a deliberately bad request and checks the status code the
+            server should return.</p>
+        <div class="actions" style="margin-top:0">
+            <button class="primary" id="edge">Run all checks</button>
+        </div>
+        <div class="scroll" id="edge-out"></div>
+        <p class="note">PUT and DELETE are not in the server's CORS allow-list. If this page is not served from the same
+            origin as the API, those two will show a network error instead of 405.</p>
+    </section>
+
+    <!-- WHY QUERY -->
+    <section class="card why">
+        <h2>Why use QUERY?</h2>
+        <p style="margin-top:0">
+            QUERY (RFC 10008) is a read-only request that carries its criteria in the request body. It sits between GET
+            and POST.
+        </p>
+        <div class="scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th></th>
+                    <th>GET</th>
+                    <th>POST</th>
+                    <th>QUERY</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>Carries a request body</td>
+                    <td class="no">No</td>
+                    <td class="yes">Yes</td>
+                    <td class="yes">Yes</td>
+                </tr>
+                <tr>
+                    <td>Safe (read-only)</td>
+                    <td class="yes">Yes</td>
+                    <td class="no">No</td>
+                    <td class="yes">Yes</td>
+                </tr>
+                <tr>
+                    <td>Idempotent</td>
+                    <td class="yes">Yes</td>
+                    <td class="no">No</td>
+                    <td class="yes">Yes</td>
+                </tr>
+                <tr>
+                    <td>Automatic retry is safe</td>
+                    <td class="yes">Yes</td>
+                    <td class="no">Usually not</td>
+                    <td class="yes">Yes</td>
+                </tr>
+                <tr>
+                    <td>Size of the criteria</td>
+                    <td class="no">Limited by URL length</td>
+                    <td class="yes">No URL limit</td>
+                    <td class="yes">No URL limit</td>
+                </tr>
+                <tr>
+                    <td>Criteria in logs and history</td>
+                    <td class="no">Yes, in the URL</td>
+                    <td class="yes">No</td>
+                    <td class="yes">No</td>
+                </tr>
+                <tr>
+                    <td>Cacheable by design</td>
+                    <td class="yes">Yes, by URL</td>
+                    <td class="no">No</td>
+                    <td class="mid">Yes, if the cache keys on the body</td>
+                </tr>
+                <tr>
+                    <td>Tool and proxy support</td>
+                    <td class="yes">Universal</td>
+                    <td class="yes">Universal</td>
+                    <td class="mid">New standard, varies</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Use QUERY when</h3>
+        <ul class="tight">
+            <li>A search or filter is too large or too structured for a query string (nested criteria, long ID lists,
+                many tags).
+            </li>
+            <li>The criteria should stay out of URLs, access logs and browser history.</li>
+            <li>The operation is read-only and you want retry-safe semantics, which a <code>POST /search</code> cannot
+                promise.
+            </li>
+        </ul>
+        <h3>Do not use QUERY when</h3>
+        <ul class="tight">
+            <li>The input is small and cacheable by URL: use GET.</li>
+            <li>The operation changes state: use POST, PUT, PATCH or DELETE.</li>
+            <li>Your clients, proxies or gateways do not support it yet: <code>POST /search</code> is the pragmatic
+                fallback.
+            </li>
+        </ul>
+        <p class="note">QUERY is not faster than POST: for the same body the cost is the same. The benefit is correct
+            semantics, safe retries and no URL-size ceiling.</p>
+    </section>
+</main>
+
+<script>
+    'use strict';
+
+    const PATH = '/api/v1/products/search';
+    const TAGS = ['new', 'sale', 'popular', 'premium', 'eco', 'limited'];
+    const METHODS = ['GET', 'POST', 'QUERY'];
+    const NOTES = {
+        GET: 'Filter travels in the URL query string. Safe and cacheable, but limited by URL length.',
+        POST: 'Filter travels in a JSON body. Not safe or idempotent by definition.',
+        QUERY: 'Filter travels in a JSON body. Safe and idempotent, so clients may retry it.'
+    };
+    const PRESETS = [
+        {name: 'All products', f: {}},
+        {name: 'Books under 100', f: {category: 'books', maxPrice: 100}},
+        {name: 'Sale or new', f: {tags: ['sale', 'new']}},
+        {name: 'Toys in stock, max 200', f: {category: 'toys', inStock: true, maxPrice: 200}},
+        {
+            name: 'Full filter',
+            f: {
+                category: 'electronics',
+                keyword: 'item',
+                minPrice: 5,
+                maxPrice: 500,
+                tags: ['premium', 'popular'],
+                inStock: true
+            }
+        }
+    ];
+
+    const $ = (sel, root = document) => root.querySelector(sel);
+
+    function el(tag, attrs = {}, ...kids) {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            if (k === 'class') n.className = v;
+            else if (k === 'text') n.textContent = v;
+            else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+            else n.setAttribute(k, v);
+        }
+        kids.flat().forEach(c => {
+            if (c !== null && c !== undefined) n.append(c);
+        });
+        return n;
+    }
+
+    /* ---------- reading the form ---------- */
+
+    function baseUrl() {
+        return $('#base').value.trim().replace(/\/+$/, '');
+    }
+
+    function currentMethod() {
+        return $('input[name=method]:checked').value;
+    }
+
+    function readFilter() {
+        const f = {};
+        const category = $('#category').value;
+        if (category) f.category = category;
+        const keyword = $('#keyword').value.trim();
+        if (keyword) f.keyword = keyword;
+        const min = $('#minPrice').value;
+        if (min !== '') f.minPrice = Number(min);
+        const max = $('#maxPrice').value;
+        if (max !== '') f.maxPrice = Number(max);
+        const tags = [...document.querySelectorAll('input[name=tag]:checked')].map(x => x.value);
+        if (tags.length) f.tags = tags;
+        const stock = $('#inStock').value;
+        if (stock) f.inStock = stock === 'true';
+        return f;
+    }
+
+    function readPaging() {
+        const page = $('#page').value === '' ? 0 : Number($('#page').value);
+        const size = $('#size').value === '' ? 10 : Number($('#size').value);
+        return {page, size};
+    }
+
+    function writeFilter(f) {
+        $('#category').value = f.category || '';
+        $('#keyword').value = f.keyword || '';
+        $('#minPrice').value = f.minPrice ?? '';
+        $('#maxPrice').value = f.maxPrice ?? '';
+        $('#inStock').value = f.inStock === undefined ? '' : String(f.inStock);
+        document.querySelectorAll('input[name=tag]').forEach(cb => {
+            cb.checked = (f.tags || []).includes(cb.value);
+        });
+    }
+
+    /* ---------- building and sending requests ---------- */
+
+    function buildRequest(method, filter, page, size) {
+        const params = new URLSearchParams();
+        const headers = {'Accept': 'application/json'};
+        let body = null;
+
+        if (method === 'GET') {
+            for (const [k, v] of Object.entries(filter)) {
+                if (Array.isArray(v)) v.forEach(x => params.append(k, x));
+                else params.append(k, String(v));
+            }
+        } else {
+            headers['Content-Type'] = 'application/json';
+            body = JSON.stringify(filter);
+        }
+        params.set('page', page);
+        params.set('size', size);
+        return {method, url: baseUrl() + PATH + '?' + params.toString(), headers, body};
+    }
+
+    async function send(req) {
+        const t0 = performance.now();
+        try {
+            const res = await fetch(req.url, {method: req.method, headers: req.headers, body: req.body});
+            const text = await res.text();
+            const ms = performance.now() - t0;
+            let json = null;
+            try {
+                json = JSON.parse(text);
+            } catch { /* not JSON */
+            }
+            return {
+                status: res.status, ms, text, json,
+                cache: res.headers.get('Cache-Control'),
+                acceptQuery: res.headers.get('Accept-Query')
+            };
+        } catch (err) {
+            return {status: 0, ms: performance.now() - t0, text: '', json: null, error: String(err)};
+        }
+    }
+
+    function curlFor(req) {
+        const parts = [`curl -i -X ${req.method} '${req.url}'`];
+        for (const [k, v] of Object.entries(req.headers)) parts.push(`-H '${k}: ${v}'`);
+        if (req.body !== null) parts.push(`-d '${req.body.replace(/'/g, "'\\''")}'`);
+        return parts.join(' \\\n  ');
+    }
+
+    function refreshPreview() {
+        const m = currentMethod();
+        const {page, size} = readPaging();
+        const req = buildRequest(m, readFilter(), page, size);
+        const lines = [`${req.method} ${req.url}`];
+        for (const [k, v] of Object.entries(req.headers)) lines.push(`${k}: ${v}`);
+        if (req.body !== null) {
+            lines.push('');
+            lines.push(JSON.stringify(JSON.parse(req.body), null, 2));
+        }
+        $('#preview').textContent = lines.join('\n');
+        $('#curl').textContent = curlFor(req);
+        $('#method-note').textContent = NOTES[m];
+    }
+
+    /* ---------- rendering ---------- */
+
+    function badgeFor(status) {
+        if (status === 0) return el('span', {class: 'badge b-err', text: 'No response'});
+        const cls = status < 300 ? 'b-ok' : status < 500 ? 'b-warn' : 'b-err';
+        return el('span', {class: 'badge ' + cls, text: String(status)});
+    }
+
+    function renderResponse(r, req) {
+        const out = $('#response');
+        out.replaceChildren();
+
+        const meta = el('div', {class: 'meta'},
+            badgeFor(r.status),
+            el('span', {text: `${req.method}`}),
+            el('span', {text: `${r.ms.toFixed(1)} ms`}),
+            r.cache ? el('span', {text: `Cache-Control: ${r.cache}`}) : null,
+            r.acceptQuery ? el('span', {text: `Accept-Query: ${r.acceptQuery}`}) : null
+        );
+        out.append(meta);
+
+        if (r.status === 0) {
+            out.append(
+                el('p', {text: 'The request did not get a response. Check that the server is running and the base URL is correct.'}),
+                el('p', {
+                    class: 'note',
+                    text: 'If this page is opened from a different origin than the API, the browser may be blocking the request (CORS). See the note at the bottom of this page.'
+                }),
+                el('pre', {text: r.error || ''})
+            );
+            return;
+        }
+
+        const body = r.json;
+        if (body && Array.isArray(body.content)) {
+            out.append(el('div', {class: 'meta'},
+                el('span', {text: `${body.totalElements} matching`}),
+                el('span', {text: `page ${body.page + 1} of ${Math.max(body.totalPages, 1)}`}),
+                el('span', {text: `size ${body.size}`})
+            ));
+
+            if (body.content.length === 0) {
+                out.append(el('div', {class: 'empty', text: 'No products on this page.'}));
+            } else {
+                const head = el('tr', {}, ...['ID', 'Name', 'Category', 'Price', 'Tags', 'Stock'].map((h, i) =>
+                    el('th', {class: i === 3 ? 'num' : '', text: h})));
+                const rows = body.content.map(p => el('tr', {},
+                    el('td', {text: String(p.id)}),
+                    el('td', {text: p.name}),
+                    el('td', {text: p.category}),
+                    el('td', {class: 'num', text: p.price.toFixed(2)}),
+                    el('td', {}, (p.tags || []).map(t => el('span', {class: 'pill', text: t}))),
+                    el('td', {class: p.inStock ? 'yes' : 'no', text: p.inStock ? 'In stock' : 'Out'})
+                ));
+                out.append(el('div', {class: 'scroll'}, el('table', {}, el('thead', {}, head), el('tbody', {}, rows))));
+            }
+
+            const pager = el('div', {class: 'pager'},
+                el('button', {
+                    text: '← Previous', ...(body.page <= 0 ? {disabled: ''} : {}),
+                    onclick: () => goToPage(body.page - 1)
+                }),
+                el('button', {
+                    text: 'Next →', ...(body.page + 1 >= body.totalPages ? {disabled: ''} : {}),
+                    onclick: () => goToPage(body.page + 1)
+                })
+            );
+            out.append(pager);
+        } else if (body && (body.detail || body.title)) {
+            out.append(el('p', {}, el('strong', {text: body.title || 'Error'}), body.detail ? ` — ${body.detail}` : ''));
+        }
+
+        out.append(el('details', {}, el('summary', {text: 'Raw response'}),
+            el('pre', {text: body ? JSON.stringify(body, null, 2) : (r.text || '(empty body)')})));
+    }
+
+    function goToPage(p) {
+        $('#page').value = Math.max(p, 0);
+        refreshPreview();
+        doSend();
+    }
+
+    /* ---------- actions ---------- */
+
+    async function doSend() {
+        const btn = $('#send');
+        btn.disabled = true;
+        try {
+            const {page, size} = readPaging();
+            const req = buildRequest(currentMethod(), readFilter(), page, size);
+            renderResponse(await send(req), req);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function compareAll() {
+        const btn = $('#compare');
+        btn.disabled = true;
+        const out = $('#compare-out');
+        out.replaceChildren(el('p', {class: 'muted', text: 'Running…'}));
+        try {
+            const f = readFilter();
+            const {page, size} = readPaging();
+            const results = [];
+            for (const m of METHODS) results.push({m, r: await send(buildRequest(m, f, page, size))});
+
+            const ref = results[0].r.json ? JSON.stringify(results[0].r.json) : null;
+            const rows = results.map(({m, r}) => {
+                let same;
+                if (m === 'GET') same = el('td', {class: 'muted', text: 'reference'});
+                else if (ref !== null && r.json && JSON.stringify(r.json) === ref) same = el('td', {
+                    class: 'yes',
+                    text: 'Identical'
+                });
+                else same = el('td', {class: 'no', text: 'Different'});
+                return el('tr', {},
+                    el('td', {text: m}),
+                    el('td', {}, badgeFor(r.status)),
+                    el('td', {class: 'num', text: r.ms.toFixed(1)}),
+                    el('td', {class: 'num', text: String(r.text.length)}),
+                    same);
+            });
+            out.replaceChildren(el('table', {},
+                el('thead', {}, el('tr', {}, el('th', {text: 'Method'}), el('th', {text: 'Status'}),
+                    el('th', {class: 'num', text: 'Time (ms)'}), el('th', {
+                        class: 'num',
+                        text: 'Body (chars)'
+                    }), el('th', {text: 'vs GET'}))),
+                el('tbody', {}, rows)));
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function stats(values) {
+        if (!values.length) return null;
+        const s = [...values].sort((a, b) => a - b);
+        const at = q => s[Math.min(s.length - 1, Math.floor(s.length * q))];
+        return {
+            n: s.length,
+            avg: s.reduce((a, b) => a + b, 0) / s.length,
+            p50: at(0.5),
+            p95: at(0.95),
+            min: s[0],
+            max: s[s.length - 1]
+        };
+    }
+
+    async function runBench() {
+        const btn = $('#bench');
+        btn.disabled = true;
+        const out = $('#bench-out');
+        const n = Math.max(1, Math.min(500, Number($('#benchN').value) || 50));
+        const f = readFilter();
+        const {page, size} = readPaging();
+        const times = {GET: [], POST: [], QUERY: []};
+        const errors = {GET: 0, POST: 0, QUERY: 0};
+
+        try {
+            out.replaceChildren(el('p', {class: 'muted', text: 'Warming up…'}));
+            for (let i = 0; i < 3; i++) for (const m of METHODS) await send(buildRequest(m, f, page, size));
+
+            for (let i = 0; i < n; i++) {
+                out.replaceChildren(el('p', {class: 'muted', text: `Running ${i + 1} of ${n}…`}));
+                for (const m of METHODS) {
+                    const r = await send(buildRequest(m, f, page, size));
+                    if (r.status === 200) times[m].push(r.ms); else errors[m]++;
+                }
+            }
+
+            const rows = METHODS.map(m => {
+                const s = stats(times[m]);
+                const f1 = v => v.toFixed(1);
+                return el('tr', {},
+                    el('td', {text: m}),
+                    el('td', {class: 'num', text: s ? f1(s.avg) : '–'}),
+                    el('td', {class: 'num', text: s ? f1(s.p50) : '–'}),
+                    el('td', {class: 'num', text: s ? f1(s.p95) : '–'}),
+                    el('td', {class: 'num', text: s ? f1(s.min) : '–'}),
+                    el('td', {class: 'num', text: s ? f1(s.max) : '–'}),
+                    el('td', {class: 'num', text: String(errors[m])}));
+            });
+            out.replaceChildren(el('table', {},
+                    el('thead', {}, el('tr', {}, ...['Method', 'Avg ms', 'p50', 'p95', 'Min', 'Max', 'Errors'].map((h, i) =>
+                        el('th', {class: i ? 'num' : '', text: h})))),
+                    el('tbody', {}, rows)),
+                el('p', {
+                    class: 'note',
+                    text: `${n} requests per method, same filter and paging, ${size} rows per page.`
+                }));
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    /* ---------- validation and guard checks ---------- */
+
+    function edgeCases() {
+        const base = baseUrl();
+        const U = (q = 'page=0&size=10') => `${base}${PATH}?${q}`;
+        const JSON_H = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+        const ACCEPT = {'Accept': 'application/json'};
+        return [
+            {
+                name: 'QUERY, negative minPrice',
+                expect: 400,
+                req: {method: 'QUERY', url: U(), headers: JSON_H, body: '{"minPrice":-5}'}
+            },
+            {
+                name: 'POST, negative minPrice',
+                expect: 400,
+                req: {method: 'POST', url: U(), headers: JSON_H, body: '{"minPrice":-5}'}
+            },
+            {
+                name: 'GET, negative minPrice',
+                expect: 400,
+                req: {method: 'GET', url: U('minPrice=-5&page=0&size=10'), headers: ACCEPT, body: null}
+            },
+            {
+                name: 'GET, minPrice is not a number',
+                expect: 400,
+                req: {method: 'GET', url: U('minPrice=abc&page=0&size=10'), headers: ACCEPT, body: null}
+            },
+            {
+                name: 'QUERY, tag longer than 32 characters',
+                expect: 400,
+                req: {method: 'QUERY', url: U(), headers: JSON_H, body: JSON.stringify({tags: ['t'.repeat(33)]})}
+            },
+            {
+                name: 'QUERY, more than 20 tags',
+                expect: 400,
+                req: {
+                    method: 'QUERY',
+                    url: U(),
+                    headers: JSON_H,
+                    body: JSON.stringify({tags: Array.from({length: 21}, (_, i) => 'tag' + i)})
+                }
+            },
+            {
+                name: 'QUERY, malformed JSON',
+                expect: 400,
+                req: {method: 'QUERY', url: U(), headers: JSON_H, body: '{ "category": "books", '}
+            },
+            {
+                name: 'QUERY, no body and no Content-Type',
+                expect: 415,
+                req: {method: 'QUERY', url: U(), headers: ACCEPT, body: null}
+            },
+            {
+                name: 'POST, no body and no Content-Type',
+                expect: 415,
+                req: {method: 'POST', url: U(), headers: ACCEPT, body: null}
+            },
+            {
+                name: 'QUERY, text/plain Content-Type',
+                expect: 415,
+                req: {
+                    method: 'QUERY',
+                    url: U(),
+                    headers: {'Content-Type': 'text/plain', 'Accept': 'application/json'},
+                    body: 'category=books'
+                }
+            },
+            {
+                name: 'QUERY, body larger than 64 KB',
+                expect: 413,
+                req: {method: 'QUERY', url: U(), headers: JSON_H, body: JSON.stringify({keyword: 'x'.repeat(70000)})}
+            },
+            {
+                name: 'POST, body larger than 64 KB',
+                expect: 413,
+                req: {method: 'POST', url: U(), headers: JSON_H, body: JSON.stringify({keyword: 'x'.repeat(70000)})}
+            },
+            {name: 'PUT is not allowed', expect: 405, req: {method: 'PUT', url: U(), headers: JSON_H, body: '{}'}},
+            {
+                name: 'DELETE is not allowed',
+                expect: 405,
+                req: {method: 'DELETE', url: U(), headers: ACCEPT, body: null}
+            },
+            {
+                name: 'QUERY, size=500 is clamped to 50', expect: 200, check: r => r.json && r.json.size === 50,
+                req: {method: 'QUERY', url: U('page=0&size=500'), headers: JSON_H, body: '{}'}
+            }
+        ];
+    }
+
+    async function runEdge() {
+        const btn = $('#edge');
+        btn.disabled = true;
+        const out = $('#edge-out');
+        out.replaceChildren(el('p', {class: 'muted', text: 'Running…'}));
+        try {
+            const rows = [];
+            let passed = 0;
+            for (const c of edgeCases()) {
+                const r = await send(c.req);
+                const ok = r.status === c.expect && (!c.check || c.check(r));
+                if (ok) passed++;
+                rows.push(el('tr', {},
+                    el('td', {text: c.name}),
+                    el('td', {class: 'num', text: String(c.expect)}),
+                    el('td', {}, badgeFor(r.status)),
+                    el('td', {
+                        class: ok ? 'yes' : 'no',
+                        text: ok ? 'Pass' : (r.status === 0 ? 'Network error' : 'Fail')
+                    })));
+            }
+            out.replaceChildren(
+                el('p', {text: `${passed} of ${rows.length} checks passed.`}),
+                el('table', {},
+                    el('thead', {}, el('tr', {}, el('th', {text: 'Case'}), el('th', {class: 'num', text: 'Expected'}),
+                        el('th', {text: 'Actual'}), el('th', {text: 'Result'}))),
+                    el('tbody', {}, rows)));
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    /* ---------- setup ---------- */
+
+    function init() {
+        $('#base').value = location.protocol.startsWith('http') ? location.origin : 'http://localhost:8080';
+
+        const tagBox = $('#tags');
+        TAGS.forEach(t => tagBox.append(el('label', {}, el('input', {type: 'checkbox', name: 'tag', value: t}), t)));
+
+        const presetBox = $('#presets');
+        PRESETS.forEach(p => presetBox.append(el('button', {
+            type: 'button', text: p.name,
+            onclick: () => {
+                writeFilter(p.f);
+                $('#page').value = 0;
+                refreshPreview();
+            }
+        })));
+
+        document.querySelectorAll('input, select').forEach(x => {
+            x.addEventListener('input', refreshPreview);
+            x.addEventListener('change', refreshPreview);
+        });
+
+        $('#send').addEventListener('click', doSend);
+        $('#reset').addEventListener('click', () => {
+            writeFilter({});
+            $('#page').value = 0;
+            $('#size').value = 10;
+            refreshPreview();
+        });
+        $('#compare').addEventListener('click', compareAll);
+        $('#bench').addEventListener('click', runBench);
+        $('#edge').addEventListener('click', runEdge);
+        $('#copy-curl').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText($('#curl').textContent);
+                $('#copy-curl').textContent = 'Copied';
+            } catch {
+                $('#copy-curl').textContent = 'Copy failed';
+            }
+            setTimeout(() => {
+                $('#copy-curl').textContent = 'Copy curl';
+            }, 1500);
+        });
+
+        refreshPreview();
+    }
+
+    init();
+</script>
+</body>
+</html>
